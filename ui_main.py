@@ -57,15 +57,25 @@ class ArchitectureAnalyzerUI(QMainWindow):
             self.txt_code.setPlainText(source_code)
             
             # --- CHẠY PIPELINE CHUẨN ---
-            # 1. Parse AST -> Đồ thị
-            graph = build_node_graph(source_code)
+            # 1. Parse AST -> Lấy CPG (Code Property Graph)
+            parsed_data = build_node_graph(source_code)
+            graph = parsed_data["graph"]
+            properties = parsed_data["properties"]
             
             # 2. Extract Tri thức suy diễn
-            engine = DeductiveEngine(graph)
+            engine = DeductiveEngine(parsed_data)
             knowledge = engine.analyze_architecture()
             
             # --- HIỂN THỊ KẾT QUẢ ---
-            output = "==== ĐỒ THỊ CALL-GRAPH (DANH SÁCH KỀ) ====\n"
+            output = "==== DỮ LIỆU NỘI BỘ (CLASS STATE & PROPERTIES) ====\n"
+            for cls_scope, props in properties.items():
+                if not props: continue
+                output += f"🏛️ Class '{cls_scope}':\n"
+                for p in props:
+                    output += f"  - {p}\n"
+                output += "\n"
+
+            output += "==== ĐỒ THỊ CALL-GRAPH (DANH SÁCH KỀ) ====\n"
             for node, edges in graph.items():
                 if node == "Global" and not edges: continue
                 if not edges: continue
@@ -73,23 +83,28 @@ class ArchitectureAnalyzerUI(QMainWindow):
                 for edge in edges:
                     output += f"   ├── gọi ➔ {edge}\n"
                     
-            output += "\n\n==== TRI THỨC SUY DIỄN KIẾN TRÚC ====\n"
+            output += "\n==== TRI THỨC SUY DIỄN KIẾN TRÚC ====\n"
             
-            output += "🏛️ 1. LỚP ĐIỀU PHỐI (Facades - Logic nghiệp vụ chính):\n"
+            output += "🎯 1. LỚP ĐIỀU PHỐI (Facades - Logic nghiệp vụ chính):\n"
             if knowledge["facades"]:
                 for f in knowledge["facades"]:
-                    output += f"  - Hàm '{f['node']}' đang điều phối: {', '.join(f['orchestrates'])}\n"
+                    output += f"  - Hàm '{f['node']}' điều phối: {', '.join(f['orchestrates'])}\n"
             else:
                 output += "  - Không phát hiện hàm sảnh rõ ràng.\n"
                 
             output += "\n⚙️ 2. LỚP LÕI THỰC THI (Core Entities - Các thuật toán độc lập):\n"
-            for c in knowledge["cores"]:
-                output += f"  - {c}\n"
+            if knowledge["cores"]:
+                for c in knowledge["cores"]:
+                    output += f"  - {c}\n"
+            else:
+                output += "  - Không có.\n"
                 
             output += "\n🔗 3. THƯ VIỆN & PHỤ THUỘC ẨN (External Dependencies):\n"
-            deps = [d for d in knowledge["dependencies"] if d not in ["print", "input", "len", "sum", "int", "max", "min"]]
-            for d in deps:
-                output += f"  - {d}\n"
+            if knowledge["dependencies"]:
+                for d in knowledge["dependencies"]:
+                    output += f"  - {d}\n"
+            else:
+                output += "  - Không có.\n"
 
             self.txt_analysis.setPlainText(output)
             
