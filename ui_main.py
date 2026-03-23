@@ -16,7 +16,7 @@ from PyQt6.QtGui import QFont, QColor, QPen, QBrush, QPainter, QWheelEvent
 import pyqtgraph as pg
 import numpy as np
 
-from core_parser import build_universal_cpg
+from core_parser import build_advanced_cpg
 from deductive_engine import DeductiveEngineV3, PatternType
 
 
@@ -32,7 +32,7 @@ class AnalysisWorker(QThread):
     def run(self):
         try:
             self.progress.emit(25)
-            cpg_data = build_universal_cpg(self.source_code)
+            cpg_data = build_advanced_cpg(self.source_code)
             
             if "error" in cpg_data:
                 self.error.emit(cpg_data["error"])
